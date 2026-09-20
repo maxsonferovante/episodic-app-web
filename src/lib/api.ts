@@ -293,8 +293,21 @@ export async function getSeasonDetail(
   }
 }
 
-export async function getLibrary(): Promise<LibraryResponse> {
-  return request("/api/v1/library")
+export async function getLibrary(params?: {
+  status?: string
+  favorite?: boolean
+  cursor?: string
+  limit?: number
+  includeCounts?: boolean
+}): Promise<LibraryResponse> {
+  const search = new URLSearchParams()
+  if (params?.status && params.status !== "all") search.set("status", params.status)
+  if (params?.favorite) search.set("favorite", "true")
+  if (params?.cursor) search.set("cursor", params.cursor)
+  if (params?.limit) search.set("limit", String(params.limit))
+  if (params?.includeCounts === false) search.set("counts", "false")
+  const query = search.toString()
+  return request(`/api/v1/library${query ? `?${query}` : ""}`)
 }
 
 export async function addToLibrary(
@@ -319,6 +332,16 @@ export async function removeFromLibrary(
   seriesId: string,
 ): Promise<void> {
   return request(`/api/v1/library/${seriesId}`, { method: "DELETE" })
+}
+
+export async function setLibraryFavorite(
+  seriesId: string,
+  favorite: boolean,
+): Promise<void> {
+  return request(`/api/v1/library/${seriesId}/favorite`, {
+    method: "PUT",
+    body: JSON.stringify({ favorite }),
+  })
 }
 
 export async function getHistory(

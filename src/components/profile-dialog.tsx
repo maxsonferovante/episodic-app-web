@@ -16,7 +16,6 @@ import {
 import { FiBookOpen, FiHeart, FiMail } from "react-icons/fi"
 import { useAuth } from "@/contexts/auth-context"
 import { getLibrary } from "@/lib/api"
-import type { LibraryItem } from "@/lib/types"
 
 interface ProfileDialogProps {
   open: boolean
@@ -39,10 +38,9 @@ export function ProfileDialog({
 
   useEffect(() => {
     if (!open) return
-    getLibrary()
-      .then((data) =>
-        setLibraryCount(Array.isArray(data) ? (data as LibraryItem[]).length : 0),
-      )
+    // `limit: 1` keeps the payload tiny; `counts.all` is the full total.
+    getLibrary({ limit: 1 })
+      .then((data) => setLibraryCount(data.counts?.all ?? data.items.length))
       .catch(() => setLibraryCount(null))
   }, [open])
 

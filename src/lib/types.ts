@@ -104,6 +104,7 @@ export interface LibraryItem {
   firstAirDate: string | null
   status?: string | null
   addedAt: string
+  favorite?: boolean
   watchedEpisodes?: number
   totalEpisodes?: number
   percentage?: number
@@ -122,7 +123,20 @@ export interface LibraryEntry {
   nextEpisode: { seasonNumber: number; episodeNumber: number } | null
 }
 
-export type LibraryResponse = LibraryItem[]
+/** Per-status totals for the library sidebar (global, unfiltered). */
+export interface LibraryCounts {
+  all: number
+  favorites: number
+  /** One entry per TMDB series status, plus `unknown`. */
+  [status: string]: number
+}
+
+export interface LibraryResponse {
+  items: LibraryItem[]
+  nextCursor: string | null
+  /** Only present on the first page (no cursor). */
+  counts: LibraryCounts | null
+}
 
 export interface UpcomingItem {
   series: SeriesSummary
