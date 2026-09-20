@@ -10,6 +10,11 @@
 !.yarn/releases
 !.yarn/versions
 
+
+.repowise
+.claude
+.vscode
+.mcp.json
 # testing
 /coverage
 
