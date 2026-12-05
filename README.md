@@ -27,6 +27,12 @@ upcoming episodes.
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Chakra UI v3 with a
 custom neo-brutalist theme · `react-icons` · `@react-oauth/google` · Vercel Analytics.
 
+## Architecture
+
+![Episodic App architecture](public/architecture/episodic-app.gif)
+
+[Open the interactive architecture diagram](docs/architecture/episodic-app.html).
+
 ## Getting started
 
 ```bash
