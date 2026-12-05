@@ -14,7 +14,7 @@ export function LibraryStatusFilter({ value, onChange, counts }: LibraryStatusFi
   return (
     <NativeSelect.Root size="sm">
       <NativeSelect.Field
-        aria-label="Filter by series status"
+        aria-label="Filtrar por situação da série"
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
         borderWidth="2.5px"

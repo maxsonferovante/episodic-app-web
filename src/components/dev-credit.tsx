@@ -45,12 +45,12 @@ interface DevCreditProps extends SocialLinksProps {
   justify?: "start" | "center"
 }
 
-/** "Developed by Maxson Almeida" with the social links. */
+/** Crédito de desenvolvimento com links sociais. */
 export function DevCredit({ size = "sm", justify = "center" }: DevCreditProps) {
   return (
     <Flex align="center" gap={size === "md" ? 3 : 2.5} justify={justify} wrap="wrap">
       <Text fontSize="xs" color="fg.muted">
-        Developed by Maxson Almeida
+        Desenvolvido por Maxson Almeida
       </Text>
       <SocialLinks size={size} />
     </Flex>

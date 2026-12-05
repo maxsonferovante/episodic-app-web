@@ -18,10 +18,10 @@ import { ProfileDialog } from "@/components/profile-dialog"
 import { DevCredit } from "@/components/dev-credit"
 
 const navLinks = [
-  { href: "/", label: "Home", icon: FiHome },
-  { href: "/search", label: "Search", icon: FiSearch },
-  { href: "/library", label: "Library", icon: FiBookOpen },
-  { href: "/history", label: "History", icon: FiClock },
+  { href: "/", label: "Início", icon: FiHome },
+  { href: "/search", label: "Buscar", icon: FiSearch },
+  { href: "/library", label: "Biblioteca", icon: FiBookOpen },
+  { href: "/history", label: "Histórico", icon: FiClock },
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -36,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Navbar — sticky, translucent, hairline border (Vercel header) */}
       <Box
         as="nav"
+        aria-label="Navegação principal"
         position="sticky"
         top={0}
         zIndex={40}
@@ -55,7 +56,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <HStack gap={2}>
               {isMobile && (
                 <IconButton
-                  aria-label="Toggle menu"
+                  aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
+                  aria-expanded={mobileOpen}
+                  aria-controls="app-mobile-navigation"
                   variant="ghost"
                   size="sm"
                   onClick={() => setMobileOpen(!mobileOpen)}
@@ -85,11 +88,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <HStack gap={1}>
                 {navLinks.map((link) => {
                   const NavIcon = link.icon
-                  const isActive = pathname === link.href
+                  const isActive = link.href === "/" ? pathname === "/" : pathname === link.href || pathname.startsWith(`${link.href}/`)
                   return (
                     <Link
                       key={link.href}
                       href={link.href}
+                      aria-current={isActive ? "page" : undefined}
                       style={{ textDecoration: "none" }}
                     >
                       <HStack
@@ -129,6 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Menu */}
         {isMobile && mobileOpen && (
           <Box
+            id="app-mobile-navigation"
             borderTopWidth="2.5px"
             borderColor="border"
             bg="bg.subtle"
@@ -137,11 +142,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {navLinks.map((link) => {
               const NavIcon = link.icon
-              const isActive = pathname === link.href
+              const isActive = link.href === "/" ? pathname === "/" : pathname === link.href || pathname.startsWith(`${link.href}/`)
               return (
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive ? "page" : undefined}
                   style={{ textDecoration: "none" }}
                   onClick={() => setMobileOpen(false)}
                 >

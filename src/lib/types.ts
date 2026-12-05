@@ -44,7 +44,7 @@ export interface SeriesDetail extends SeriesSummary {
   progress?: {
     watchedEpisodes: number
     totalEpisodes: number
-    percentage: number
+    percentage: number | null
   }
 }
 
@@ -106,14 +106,14 @@ export interface LibraryItem {
   addedAt: string
   favorite?: boolean
   watchedEpisodes?: number
-  totalEpisodes?: number
-  percentage?: number
+  totalEpisodes?: number | null
+  percentage?: number | null
 }
 
 export interface SeriesProgress {
   watchedEpisodes: number
   availableEpisodes: number
-  percentage: number
+  percentage: number | null
 }
 
 export interface LibraryEntry {

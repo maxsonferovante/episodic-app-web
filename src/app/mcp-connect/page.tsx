@@ -56,26 +56,26 @@ function McpConnectContent() {
       callback.searchParams.set("iss", process.env.NEXT_PUBLIC_MCP_OAUTH_ISSUER || "https://episodic-app-web.vercel.app")
       window.location.assign(callback.toString())
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Google sign-in failed")
+      setError(cause instanceof Error ? cause.message : "Não foi possível entrar com o Google.")
       setBusy(false)
     }
   }
 
   if (busy) {
-    return <Center minH="100vh"><VStack gap={3}><Spinner /><Text>Signing in and connecting MCP…</Text></VStack></Center>
+    return <Center minH="100vh"><VStack gap={3}><Spinner /><Text>Entrando e conectando ao MCP…</Text></VStack></Center>
   }
 
   return (
     <Center minH="100vh" bg="bg.subtle" px={4} py={10}>
       <VStack align="stretch" gap={5} w="full" maxW="lg" p={{ base: 6, md: 8 }} borderWidth="2px" borderColor="border" rounded="xl" bg="bg" boxShadow="4px 4px 0 0 var(--chakra-colors-border)">
         <div>
-          <Heading size="lg">Connect Episodic MCP</Heading>
-          <Text mt={2} color="fg.muted">Sign in with the Google account you use for Episodic. After sign-in, this window returns automatically to your MCP client.</Text>
+          <Heading size="lg">Conectar ao Episodic MCP</Heading>
+          <Text mt={2} color="fg.muted">Entre com a conta Google que você usa no Episodic. Depois da autenticação, esta janela retornará automaticamente ao seu cliente MCP.</Text>
           <Text mt={2} fontFamily="mono" fontSize="sm">{oauth?.scope || "episodic:read"}</Text>
         </div>
         {oauth ? (
-          <GoogleButton onSuccess={(credential) => void finishGoogleLogin(credential)} onError={() => setError("Google sign-in failed. Try again.")} />
-        ) : <Text role="alert" color="red.600">Invalid or incomplete MCP authorization request. Restart the connection from your MCP client.</Text>}
+          <GoogleButton onSuccess={(credential) => void finishGoogleLogin(credential)} onError={() => setError("Não foi possível entrar com o Google. Tente novamente.")} />
+        ) : <Text role="alert" color="red.600">Solicitação de autorização MCP inválida ou incompleta. Reinicie a conexão pelo cliente MCP.</Text>}
         {error ? <Text role="alert" color="red.600" fontSize="sm">{error}</Text> : null}
       </VStack>
     </Center>

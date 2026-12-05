@@ -28,7 +28,7 @@ import {
   setSeasonProgress,
 } from "@/lib/api"
 import type { SeriesDetailResponse, SeasonDetail as SeasonDetailType, Episode } from "@/lib/types"
-import { WatchStatus } from "@/lib/constants"
+import { SERIES_STATUS_META, WatchStatus, type SeriesStatus } from "@/lib/constants"
 
 const IMG_BASE = "https://image.tmdb.org/t/p/w500"
 const IMG_ORIGINAL = "https://image.tmdb.org/t/p/original"
@@ -46,16 +46,29 @@ export default function SeriesDetailPage() {
   const [inLibrary, setInLibrary] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [seasonActionLoading, setSeasonActionLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [seasonError, setSeasonError] = useState(false)
+  const [actionError, setActionError] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [seasonAttempt, setSeasonAttempt] = useState(0)
 
   // Progress is computed by the backend and returned with the series.
   const totalWatched = series?.progress?.watchedEpisodes ?? 0
   const totalEpisodes = series?.progress?.totalEpisodes ?? 0
-  const pct = series?.progress?.percentage ?? 0
+  const hasConsistentProgress =
+    totalEpisodes > 0 &&
+    totalWatched <= totalEpisodes &&
+    Number.isFinite(series?.progress?.percentage)
+  const pct = hasConsistentProgress
+    ? Math.min(100, Math.max(0, series?.progress?.percentage ?? 0))
+    : undefined
 
   const selectedSeasonMeta = series?.seasons?.find((s) => s.seasonNumber === selectedSeason)
+  const statusMeta = series ? SERIES_STATUS_META[series.status as SeriesStatus] : undefined
   const seasonFullyWatched =
     !!selectedSeasonMeta &&
     (selectedSeasonMeta.episodeCount ?? 0) > 0 &&
+    (selectedSeasonMeta.watchedEpisodes ?? 0) <= (selectedSeasonMeta.episodeCount ?? 0) &&
     (selectedSeasonMeta.watchedEpisodes ?? 0) >= (selectedSeasonMeta.episodeCount ?? 0)
 
   // Load series detail. The backend computes watch progress and the caller's
@@ -63,6 +76,7 @@ export default function SeriesDetailPage() {
   useEffect(() => {
     if (!seriesId) return
     setLoading(true)
+    setLoadError(false)
     getSeriesDetail(seriesId)
       .then((data) => {
         setSeries(data)
@@ -72,24 +86,26 @@ export default function SeriesDetailPage() {
           setSelectedSeason(firstReal.seasonNumber)
         }
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false))
-  }, [seriesId])
+  }, [seriesId, loadAttempt])
 
   // Load the selected season's episodes (the backend returns each episode status).
   // NOTE: season 0 is "Specials", so the guard must not treat 0 as empty.
   useEffect(() => {
     if (!seriesId || selectedSeason === null || selectedSeason === undefined) return
     setSeasonLoading(true)
+    setSeasonError(false)
     getSeasonDetail(seriesId, selectedSeason)
       .then(setSeasonData)
-      .catch(() => {})
+      .catch(() => setSeasonError(true))
       .finally(() => setSeasonLoading(false))
-  }, [seriesId, selectedSeason])
+  }, [seriesId, selectedSeason, seasonAttempt])
 
   const handleToggleLibrary = async () => {
     if (!seriesId) return
     setActionLoading(true)
+    setActionError(false)
     try {
       if (inLibrary) await removeFromLibrary(seriesId)
       else
@@ -99,7 +115,9 @@ export default function SeriesDetailPage() {
           firstAirDate: series?.firstAirDate,
         })
       setInLibrary(!inLibrary)
-    } catch {}
+    } catch {
+      setActionError(true)
+    }
     finally {
       setActionLoading(false)
     }
@@ -109,6 +127,7 @@ export default function SeriesDetailPage() {
   // included), so each action costs a single request instead of refetching.
   const handleToggleEpisode = useCallback(
     async (episodeId: string, currentStatus?: string) => {
+      setActionError(false)
       try {
         const res = await setEpisodeProgress(episodeId, currentStatus !== WatchStatus.WATCHED)
         const p = res.progress
@@ -143,7 +162,9 @@ export default function SeriesDetailPage() {
               }
             : prev,
         )
-      } catch {}
+      } catch {
+        setActionError(true)
+      }
     },
     [selectedSeason],
   )
@@ -154,6 +175,7 @@ export default function SeriesDetailPage() {
       if (!meta || (meta.episodeCount ?? 0) === 0) return
       const markWatched = (meta.watchedEpisodes ?? 0) < (meta.episodeCount ?? 0)
       setSeasonActionLoading(true)
+      setActionError(false)
       try {
         const res = await setSeasonProgress(seriesId, seasonNumber, markWatched)
         const marked = new Set(res.updatedEpisodeNumbers)
@@ -191,7 +213,9 @@ export default function SeriesDetailPage() {
               }
             : prev,
         )
-      } catch {}
+      } catch {
+        setActionError(true)
+      }
       finally {
         setSeasonActionLoading(false)
       }
@@ -211,9 +235,18 @@ export default function SeriesDetailPage() {
         <Center minH="60vh">
           <Spinner size="lg" />
         </Center>
+      ) : loadError ? (
+        <Center minH="60vh" px={4}>
+          <Stack align="center" gap={3} role="alert">
+            <Text color="fg.muted">Não foi possível carregar esta série.</Text>
+            <Button variant="outline" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+              Tentar novamente
+            </Button>
+          </Stack>
+        </Center>
       ) : !series ? (
         <Center minH="60vh">
-          <Text color="fg.muted">Series not found</Text>
+          <Text color="fg.muted">Série não encontrada.</Text>
         </Center>
       ) : (
         <Container maxW="6xl" py={8} px={{ base: 4, md: 6 }}>
@@ -269,14 +302,12 @@ export default function SeriesDetailPage() {
                   </Heading>
                   <Flex gap={2} flexWrap="wrap">
                     {series.firstAirDate && <Badge colorPalette="gray">{series.firstAirDate.slice(0, 4)}</Badge>}
-                    <Badge colorPalette={series.status === "Ended" ? "gray" : "green"}>
-                      {series.status === "Ended" ? "Ended" : "Airing"}
-                    </Badge>
+                    {statusMeta && <Badge colorPalette={statusMeta.colorPalette}>{statusMeta.label}</Badge>}
                     <Badge colorPalette="blue">
-                      {series.numberOfSeasons} season{series.numberOfSeasons > 1 ? "s" : ""}
+                      {series.numberOfSeasons} {series.numberOfSeasons === 1 ? "temporada" : "temporadas"}
                     </Badge>
                     <Badge colorPalette="amber">
-                      {totalEpisodes} episode{totalEpisodes !== 1 ? "s" : ""}
+                      {hasConsistentProgress ? `${totalEpisodes} ${totalEpisodes === 1 ? "episódio" : "episódios"}` : "Total em atualização"}
                     </Badge>
                   </Flex>
                 </Stack>
@@ -297,7 +328,7 @@ export default function SeriesDetailPage() {
                   <Flex gap={2} alignItems="center">
                     <Icon as={FiTrendingUp} color="fg.accent" />
                     <Text fontSize="sm" fontWeight="semibold">
-                      {pct}% complete
+                      {hasConsistentProgress ? `${pct}% concluído` : "Progresso indisponível"}
                     </Text>
                   </Flex>
                   <Button
@@ -310,17 +341,26 @@ export default function SeriesDetailPage() {
                     loading={actionLoading}
                   >
                     <Icon as={inLibrary ? FiCheck : FiPlus} />
-                    {inLibrary ? "In Library" : "Add to Library"}
+                    {inLibrary ? "Na biblioteca" : "Adicionar à biblioteca"}
                   </Button>
                 </Flex>
-                <Progress.Root value={pct} size="sm" rounded="full">
-                  <Progress.Track>
-                    <Progress.Range />
-                  </Progress.Track>
-                </Progress.Root>
+                {hasConsistentProgress && (
+                  <Progress.Root value={pct} size="sm" rounded="full">
+                    <Progress.Track>
+                      <Progress.Range />
+                    </Progress.Track>
+                  </Progress.Root>
+                )}
                 <Text fontSize="xs" color="fg.muted">
-                  {totalWatched} of {totalEpisodes} episodes watched
+                  {hasConsistentProgress
+                    ? `${totalWatched} de ${totalEpisodes} episódios assistidos`
+                    : `${totalWatched} episódios marcados · total aguardando atualização`}
                 </Text>
+                {actionError && (
+                  <Text role="alert" fontSize="sm" color="fg.error">
+                    Não foi possível salvar a alteração. Tente novamente.
+                  </Text>
+                )}
               </Stack>
             </Box>
 
@@ -335,7 +375,7 @@ export default function SeriesDetailPage() {
             {series.providers && series.providers.length > 0 && (
               <Box>
                 <Heading size="sm" mb={3}>
-                  Where to Watch
+                  Onde assistir
                 </Heading>
                 <Flex gap={3} flexWrap="wrap">
                   {series.providers.slice(0, 6).map((p) => (
@@ -354,7 +394,7 @@ export default function SeriesDetailPage() {
                 {/* Seasons segmented control */}
                 <Box
                   role="tablist"
-                  aria-label="Seasons"
+                  aria-label="Temporadas"
                   display="flex"
                   gap={1}
                   p={1.5}
@@ -369,7 +409,9 @@ export default function SeriesDetailPage() {
                     const isActive = s.seasonNumber === selectedSeason
                     const watched = s.watchedEpisodes ?? 0
                     const total = s.episodeCount ?? 0
-                    const seasonPct = total > 0 ? Math.round((watched / total) * 100) : 0
+                    const seasonPct = total > 0 && watched <= total
+                      ? Math.round((watched / total) * 100)
+                      : null
                     return (
                       <Button
                         key={s.id}
@@ -388,8 +430,8 @@ export default function SeriesDetailPage() {
                         _hover={{ color: "fg" }}
                         onClick={() => setSelectedSeason(s.seasonNumber)}
                       >
-                        {s.seasonNumber === 0 ? "Specials" : `T${s.seasonNumber}`}
-                        {total > 0 && (
+                        {s.seasonNumber === 0 ? "Especiais" : `T${s.seasonNumber}`}
+                        {seasonPct !== null && (
                           <Text
                             as="span"
                             fontSize="xs"
@@ -405,15 +447,15 @@ export default function SeriesDetailPage() {
                 </Box>
 
                   {/* Season Progress Bar */}
-                  {selectedSeasonMeta && (selectedSeasonMeta.episodeCount ?? 0) > 0 && (
+                  {selectedSeasonMeta && (selectedSeasonMeta.episodeCount ?? 0) > 0 && (selectedSeasonMeta.watchedEpisodes ?? 0) <= (selectedSeasonMeta.episodeCount ?? 0) && (
                     <Box mt={3} mb={4}>
                       <Flex justifyContent="space-between" alignItems="center" gap={3} wrap="wrap" mb={1}>
                         <Text fontSize="xs" color="fg.muted">
-                          Season progress
+                          Progresso da temporada
                         </Text>
                         <Flex align="center" gap={3}>
                           <Text fontSize="xs" fontWeight="semibold">
-                            {selectedSeasonMeta.watchedEpisodes ?? 0}/{selectedSeasonMeta.episodeCount} episodes
+                            {selectedSeasonMeta.watchedEpisodes ?? 0}/{selectedSeasonMeta.episodeCount} episódios
                           </Text>
                           <Button
                             size="xs"
@@ -425,7 +467,7 @@ export default function SeriesDetailPage() {
                             onClick={() => handleToggleSeason(selectedSeason)}
                           >
                             <Icon as={seasonFullyWatched ? FiX : FiCheck} />
-                            {seasonFullyWatched ? "Unmark season" : "Mark season watched"}
+                            {seasonFullyWatched ? "Desmarcar temporada" : "Marcar temporada como assistida"}
                           </Button>
                         </Flex>
                       </Flex>
@@ -442,11 +484,25 @@ export default function SeriesDetailPage() {
                       </Progress.Root>
                     </Box>
                   )}
+                  {actionError && (
+                    <Text role="alert" fontSize="sm" color="fg.error" mb={3}>
+                      Não foi possível salvar a alteração. Tente novamente.
+                    </Text>
+                  )}
 
                   {/* Episodes List */}
                   {seasonLoading ? (
                     <Center py={10}>
                       <Spinner />
+                    </Center>
+                  ) : seasonError ? (
+                    <Center py={10}>
+                      <Stack align="center" gap={3} role="alert">
+                        <Text color="fg.muted">Não foi possível carregar os episódios.</Text>
+                        <Button size="sm" variant="outline" onClick={() => setSeasonAttempt((attempt) => attempt + 1)}>
+                          Tentar novamente
+                        </Button>
+                      </Stack>
                     </Center>
                   ) : seasonData ? (
                     <Stack gap={2}>
@@ -462,17 +518,12 @@ export default function SeriesDetailPage() {
                             borderColor="border"
                             bg={isWatched ? "green.50" : "bg"}
                             boxShadow="2px 2px 0 0 var(--chakra-colors-border)"
-                            _hover={{
-                              boxShadow: "3px 3px 0 0 var(--chakra-colors-border)",
-                              transform: "translate(-1px, -1px)",
-                            }}
-                            transition="transform 120ms ease, box-shadow 120ms ease"
-                            cursor="pointer"
                             display="flex"
+                            w="full"
+                            textAlign="left"
                             alignItems="center"
                             gap={4}
                             opacity={isFuture ? 0.5 : 1}
-                            onClick={() => handleEpisodeClick(ep)}
                           >
                             {/* Episode Number Badge */}
                             <Center
@@ -531,7 +582,7 @@ export default function SeriesDetailPage() {
                                     {ep.runtime}m
                                   </Flex>
                                 )}
-                                {isFuture && <Badge colorPalette="gray" size="xs">Coming soon</Badge>}
+                                {isFuture && <Badge colorPalette="gray" size="xs">Em breve</Badge>}
                               </Flex>
                             </Box>
 
@@ -541,6 +592,7 @@ export default function SeriesDetailPage() {
                                 size="xs"
                                 variant={isWatched ? "solid" : "outline"}
                                 colorPalette={isWatched ? "green" : "gray"}
+                                aria-label={`${isWatched ? "Desmarcar" : "Marcar"} episódio ${ep.episodeNumber} como assistido`}
                                 onClick={() => handleToggleEpisode(ep.id, ep.status)}
                               >
                                 <Icon as={isWatched ? FiCheck : FiPlay} />
@@ -549,6 +601,7 @@ export default function SeriesDetailPage() {
                                 size="xs"
                                 variant="ghost"
                                 colorPalette="gray"
+                                aria-label={`Abrir episódio ${ep.episodeNumber}: ${ep.name}`}
                                 onClick={() => handleEpisodeClick(ep)}
                               >
                                 <FiChevronRight />
@@ -560,7 +613,7 @@ export default function SeriesDetailPage() {
                     </Stack>
                   ) : (
                     <Center py={10}>
-                      <Text color="fg.muted">No episodes available</Text>
+                      <Text color="fg.muted">Nenhum episódio disponível.</Text>
                     </Center>
                   )}
               </Box>

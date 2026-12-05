@@ -30,7 +30,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
+  confirmLabel = "Confirmar",
   onConfirm,
   colorPalette = "red",
 }: ConfirmDialogProps) {
@@ -83,7 +83,7 @@ export function ConfirmDialog({
               <Flex gap={3} w="full" pt={2}>
                 <Dialog.ActionTrigger asChild>
                   <Button variant="outline" flex={1} rounded="md">
-                    Cancel
+                    Cancelar
                   </Button>
                 </Dialog.ActionTrigger>
                 <Button

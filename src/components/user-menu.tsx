@@ -49,6 +49,7 @@ export function UserMenu({ onOpenProfile }: UserMenuProps) {
           gap={1.5}
           p={1}
           rounded="full"
+          aria-label="Abrir menu da conta"
           borderWidth="1px"
           borderColor="transparent"
           cursor="pointer"
@@ -95,7 +96,7 @@ export function UserMenu({ onOpenProfile }: UserMenuProps) {
           {onOpenProfile && (
             <Menu.Item value="profile" gap={2.5} rounded="lg" onClick={onOpenProfile}>
               <Icon as={FiUser} color="fg.accent" />
-              <Text fontSize="sm">My Profile</Text>
+              <Text fontSize="sm">Meu perfil</Text>
             </Menu.Item>
           )}
 
@@ -103,7 +104,7 @@ export function UserMenu({ onOpenProfile }: UserMenuProps) {
           <Menu.Item value="library" gap={2.5} rounded="lg" asChild>
             <Link href="/library" style={{ textDecoration: "none" }}>
               <Icon as={FiBookOpen} color="fg.accent" />
-              <Text fontSize="sm">My Library</Text>
+              <Text fontSize="sm">Minha biblioteca</Text>
             </Link>
           </Menu.Item>
 
@@ -111,7 +112,7 @@ export function UserMenu({ onOpenProfile }: UserMenuProps) {
           <Menu.Item value="privacy" gap={2.5} rounded="lg" asChild>
             <Link href="/privacy-policy" style={{ textDecoration: "none" }}>
               <Icon as={FiShield} color="fg.accent" />
-              <Text fontSize="sm">Privacy Policy</Text>
+              <Text fontSize="sm">Política de privacidade</Text>
             </Link>
           </Menu.Item>
 
@@ -119,7 +120,7 @@ export function UserMenu({ onOpenProfile }: UserMenuProps) {
           <Menu.Item value="terms" gap={2.5} rounded="lg" asChild>
             <Link href="/terms-of-use" style={{ textDecoration: "none" }}>
               <Icon as={FiFileText} color="fg.accent" />
-              <Text fontSize="sm">Terms of Use</Text>
+              <Text fontSize="sm">Termos de uso</Text>
             </Link>
           </Menu.Item>
 
@@ -135,7 +136,7 @@ export function UserMenu({ onOpenProfile }: UserMenuProps) {
             onClick={logout}
           >
             <Icon as={FiLogOut} />
-            <Text fontSize="sm">Logout</Text>
+            <Text fontSize="sm">Sair</Text>
           </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>

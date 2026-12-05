@@ -53,6 +53,9 @@ function LibraryContent() {
   const [initialLoading, setInitialLoading] = useState(true)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState(false)
+  const [mutationError, setMutationError] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<string | null>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -66,6 +69,7 @@ function LibraryContent() {
 
   const loadFirstPage = useCallback(async () => {
     setLoading(true)
+    setLoadError(false)
     try {
       const data = await getLibrary({
         status: statusFilter,
@@ -78,6 +82,7 @@ function LibraryContent() {
     } catch {
       setItems([])
       setNextCursor(null)
+      setLoadError(true)
     } finally {
       setLoading(false)
       setInitialLoading(false)
@@ -94,6 +99,7 @@ function LibraryContent() {
   const loadMore = useCallback(async () => {
     if (loading || loadingMore || !nextCursor) return
     setLoadingMore(true)
+    setLoadMoreError(false)
     try {
       const data = await getLibrary({
         status: statusFilter,
@@ -110,7 +116,7 @@ function LibraryContent() {
       if (isInvalidCursor(e)) {
         loadFirstPage()
       } else {
-        setNextCursor(null)
+        setLoadMoreError(true)
       }
     } finally {
       setLoadingMore(false)
@@ -153,6 +159,7 @@ function LibraryContent() {
   }
 
   const handleToggleFavorite = async (seriesId: string, currentlyFavorite: boolean) => {
+    setMutationError(false)
     const next = !currentlyFavorite
     const delta = next ? 1 : -1
     // Un-favoriting inside the Favorites tab drops the card immediately.
@@ -175,11 +182,13 @@ function LibraryContent() {
         prev ? { ...prev, favorites: Math.max(0, prev.favorites - delta) } : prev,
       )
       loadFirstPage()
+      setMutationError(true)
     }
   }
 
   const handleConfirmRemove = async () => {
     if (!removeTarget) return
+    setMutationError(false)
     const removed = items.find((item) => item.seriesId === removeTarget)
     try {
       await removeFromLibrary(removeTarget)
@@ -194,7 +203,9 @@ function LibraryContent() {
         next[key] = Math.max(0, (next[key] ?? 0) - 1)
         return next
       })
-    } catch {}
+    } catch {
+      setMutationError(true)
+    }
     setRemoveTarget(null)
   }
 
@@ -207,7 +218,16 @@ function LibraryContent() {
         ? counts?.[statusFilter]
         : counts?.all
 
-  const renderCard = (item: LibraryItem) => (
+  const renderCard = (item: LibraryItem) => {
+    const watched = Math.max(0, item.watchedEpisodes ?? 0)
+    const totalEpisodes = item.totalEpisodes ?? 0
+    const hasConsistentProgress =
+      totalEpisodes > 0 && watched <= totalEpisodes && Number.isFinite(item.percentage)
+    const percentage = hasConsistentProgress
+      ? Math.min(100, Math.max(0, item.percentage ?? 0))
+      : undefined
+
+    return (
     <Box key={item.id} position="relative">
       <Link href={`/series/${item.tmdbId}`} style={{ textDecoration: "none" }}>
         <SeriesCard
@@ -216,17 +236,23 @@ function LibraryContent() {
           posterPath={item.posterPath}
           firstAirDate={item.firstAirDate}
           status={item.status}
-          progress={item.percentage ?? 0}
+          progress={percentage}
           footerLeft={
             <Text fontSize="xs" color="fg.muted">
-              {item.watchedEpisodes ?? 0} of {item.totalEpisodes ?? 0} episodes watched
+              {hasConsistentProgress
+                ? `${watched} de ${totalEpisodes} episódios assistidos`
+                : `${watched} episódios marcados`}
             </Text>
           }
-          footerRight={
+          footerRight={hasConsistentProgress ? (
             <Text fontSize="xs" fontWeight="semibold" color="fg">
-              {item.percentage ?? 0}%
+              {percentage}%
             </Text>
-          }
+          ) : (
+            <Text fontSize="xs" fontWeight="semibold" color="fg.muted">
+              Total pendente
+            </Text>
+          )}
         />
       </Link>
       <IconButton
@@ -237,7 +263,7 @@ function LibraryContent() {
         colorPalette="red"
         variant={item.favorite ? "solid" : "outline"}
         zIndex={10}
-        aria-label={item.favorite ? "Remove from favorites" : "Add to favorites"}
+        aria-label={item.favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
         onClick={(e) => {
           e.preventDefault()
           e.stopPropagation()
@@ -254,6 +280,7 @@ function LibraryContent() {
         colorPalette="red"
         variant="solid"
         zIndex={10}
+        aria-label={`Remover ${item.name} da biblioteca`}
         onClick={(e) => {
           e.preventDefault()
           e.stopPropagation()
@@ -263,30 +290,31 @@ function LibraryContent() {
         <FiTrash2 />
       </IconButton>
     </Box>
-  )
+    )
+  }
 
   const emptyState = () => {
     if (statusFilter === ALL_STATUSES) {
       if (tab === "favorites") {
         return (
-          <Text color="fg.muted">
-            No favorites yet. Tap the heart on a series to add it here.
+            <Text color="fg.muted">
+            Nenhuma favorita ainda. Use o coração de uma série para adicioná-la aqui.
           </Text>
         )
       }
       if ((counts?.all ?? 0) === 0) {
         return (
           <Text color="fg.muted">
-            Your library is empty. Search for a series to get started.
+            Sua biblioteca está vazia. Busque uma série para começar.
           </Text>
         )
       }
     }
     return (
       <Stack gap={3} align="center">
-        <Text color="fg.muted">No series match this filter.</Text>
+        <Text color="fg.muted">Nenhuma série corresponde a este filtro.</Text>
         <Button size="sm" variant="outline" onClick={() => handleFilterChange(ALL_STATUSES)}>
-          Clear filter
+          Limpar filtro
         </Button>
       </Stack>
     )
@@ -294,8 +322,10 @@ function LibraryContent() {
 
   const gridContent = loading ? (
     <Center py={20}>
-      <Spinner size="lg" />
+      <Stack align="center"><Spinner size="lg" /><Text role="status" color="fg.muted">Carregando biblioteca…</Text></Stack>
     </Center>
+  ) : loadError ? (
+    <Center py={20}><Stack align="center"><Text role="alert">Não foi possível carregar sua biblioteca.</Text><Button variant="outline" onClick={loadFirstPage}>Tentar novamente</Button></Stack></Center>
   ) : items.length === 0 ? (
     <Box py={20} textAlign="center">
       {emptyState()}
@@ -308,16 +338,18 @@ function LibraryContent() {
       <div ref={sentinelRef} />
       {loadingMore && (
         <Center py={6}>
-          <Spinner size="sm" />
+          <Stack align="center"><Spinner size="sm" /><Text role="status" fontSize="sm" color="fg.muted">Carregando mais séries…</Text></Stack>
         </Center>
       )}
+      {loadMoreError && <Center py={4}><Button size="sm" variant="outline" onClick={loadMore}>Não foi possível carregar mais séries. Tentar novamente</Button></Center>}
     </>
   )
 
   return (
     <Container maxW="7xl" py={8} px={{ base: 4, md: 6 }}>
       <Stack gap={6}>
-        <Heading size="lg">My Library</Heading>
+        <Heading size="lg">Minha biblioteca</Heading>
+        {mutationError && <Text role="alert" color="red.fg">Não foi possível atualizar a biblioteca. Tente novamente.</Text>}
 
         {initialLoading ? (
           <Center py={20}>
@@ -342,10 +374,10 @@ function LibraryContent() {
             >
               <Tabs.Trigger value="favorites" fontWeight="bold">
                 <Icon as={FiHeart} fill={tab === "favorites" ? "currentColor" : "none"} />
-                Favorites ({counts?.favorites ?? 0})
+                Favoritas ({counts?.favorites ?? 0})
               </Tabs.Trigger>
               <Tabs.Trigger value="all" fontWeight="bold">
-                All series ({counts?.all ?? 0})
+                Todas ({counts?.all ?? 0})
               </Tabs.Trigger>
               <Tabs.Indicator rounded="lg" bg="bg" boxShadow="2px 2px 0 0 var(--chakra-colors-border)" />
             </Tabs.List>
@@ -373,7 +405,7 @@ function LibraryContent() {
                 >
                   <Stack gap={3}>
                     <Text fontSize="sm" fontWeight="semibold" color="fg">
-                      Status
+                      Situação
                     </Text>
                     <LibraryStatusFilter
                       value={statusFilter}
@@ -381,7 +413,7 @@ function LibraryContent() {
                       counts={counts ?? {}}
                     />
                     <Text fontSize="xs" color="fg.muted">
-                      Showing {items.length} of {total ?? items.length} series
+                      Exibindo {items.length} de {total ?? items.length} séries
                     </Text>
                   </Stack>
                 </Box>
@@ -396,9 +428,9 @@ function LibraryContent() {
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null)
         }}
-        title="Remove from Library"
-        description={`Are you sure you want to remove "${targetItem?.name}" from your library? Your progress will be lost.`}
-        confirmLabel="Remove"
+        title="Remover da biblioteca"
+        description={`Quer remover “${targetItem?.name}” da sua biblioteca? O progresso dessa série será perdido.`}
+        confirmLabel="Remover"
         onConfirm={handleConfirmRemove}
       />
     </Container>

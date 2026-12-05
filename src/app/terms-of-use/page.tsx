@@ -3,104 +3,94 @@ import { Text } from "@chakra-ui/react"
 import { LegalLayout, LegalSection } from "@/components/legal-layout"
 
 export const metadata: Metadata = {
-  title: "Terms of Use — Episodic",
-  description: "The terms that govern your use of Episodic.",
+  title: "Termos de uso — Episodic",
+  description: "Termos que regem o uso do Episodic.",
 }
 
 export default function TermsOfUsePage() {
   return (
-    <LegalLayout title="Terms of Use" updatedAt="September 14, 2026">
-      <LegalSection title="Acceptance of these terms">
+    <LegalLayout title="Termos de uso" updatedAt="14 de setembro de 2026">
+      <LegalSection title="Aceitação destes termos">
         <Text>
-          By accessing or using Episodic (the &quot;Service&quot;) you agree to
-          these Terms of Use. If you do not agree, please do not use the
-          Service.
+          Ao acessar ou usar o Episodic (o &quot;Serviço&quot;), você concorda com estes Termos de Uso.
+          Se não concordar, não utilize o Serviço.
         </Text>
       </LegalSection>
 
-      <LegalSection title="The service">
+      <LegalSection title="O serviço">
         <Text>
-          Episodic is a personal tool to track the TV series you watch: build a
-          library, mark episodes as watched, and see your progress, history and
-          upcoming episodes. The Service is provided free of charge and may
-          change or be discontinued at any time.
+          O Episodic é uma ferramenta pessoal para acompanhar as séries que você assiste: criar uma biblioteca,
+          marcar episódios como assistidos e consultar seu progresso, histórico e próximos episódios. O Serviço
+          é oferecido gratuitamente e pode mudar ou ser descontinuado a qualquer momento.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Your account">
+      <LegalSection title="Sua conta">
         <Text>
-          You sign in with your Google account. You are responsible for keeping
-          access to that account secure and for all activity that happens under
-          your session.
+          Você entra com sua conta Google. É responsável por manter o acesso a essa conta seguro e por toda
+          atividade realizada na sua sessão.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Acceptable use">
+      <LegalSection title="Uso aceitável">
         <Text>
-          You agree not to misuse the Service — including attempting to disrupt
-          it, bypass its security or rate limits, access other users&apos; data,
-          or use automated requests that place an unreasonable load on the
-          infrastructure.
+          Você concorda em não usar o Serviço indevidamente — incluindo tentar interrompê-lo, contornar suas
+          medidas de segurança ou limites de requisição, acessar dados de outras pessoas ou enviar solicitações
+          automatizadas que sobrecarreguem a infraestrutura.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Third-party content">
+      <LegalSection title="Conteúdo de terceiros">
         <Text>
-          Series, season and episode information, including artwork, titles and
-          air dates, is provided by The Movie Database (TMDB).
+          Informações sobre séries, temporadas e episódios, incluindo imagens, títulos e datas de estreia, são
+          fornecidas pelo The Movie Database (TMDB).
         </Text>
         <Text>
           <strong>
-            This product uses the TMDB API but is not endorsed or certified by
-            TMDB.
+            Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
           </strong>
         </Text>
       </LegalSection>
 
-      <LegalSection title="Intellectual property">
+      <LegalSection title="Propriedade intelectual">
         <Text>
-          The Service&apos;s name, logo and original code are the property of the
-          developer. Third-party trademarks and content, including TMDB metadata
-          and any streaming-provider logos, belong to their respective owners.
+          O nome, o logotipo e o código original do Serviço pertencem ao desenvolvedor. Marcas e conteúdos de
+          terceiros, incluindo metadados do TMDB e logotipos de provedores de streaming, pertencem aos respectivos titulares.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Disclaimer of warranties">
+      <LegalSection title="Isenção de garantias">
         <Text>
-          The Service is provided &quot;as is&quot; and &quot;as
-          available&quot;, without warranties of any kind, express or implied.
-          Metadata may be incomplete or inaccurate, and availability is not
-          guaranteed.
+          O Serviço é oferecido &quot;no estado em que se encontra&quot; e &quot;conforme disponível&quot;,
+          sem garantias de qualquer tipo, expressas ou implícitas. Os metadados podem estar incompletos ou
+          incorretos, e a disponibilidade não é garantida.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Limitation of liability">
+      <LegalSection title="Limitação de responsabilidade">
         <Text>
-          To the maximum extent permitted by law, the developer is not liable for
-          any indirect, incidental or consequential damages arising from your use
-          of, or inability to use, the Service.
+          Na máxima extensão permitida por lei, o desenvolvedor não se responsabiliza por danos indiretos,
+          incidentais ou consequenciais decorrentes do uso ou da impossibilidade de uso do Serviço.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Changes and termination">
+      <LegalSection title="Alterações e encerramento">
         <Text>
-          We may update these terms; continued use after a change means you
-          accept the updated terms. We may suspend or terminate access to the
-          Service at any time.
+          Podemos atualizar estes termos; continuar usando o Serviço após uma alteração significa que você
+          aceita os termos atualizados. Podemos suspender ou encerrar o acesso ao Serviço a qualquer momento.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Governing law">
+      <LegalSection title="Legislação aplicável">
         <Text>
-          These terms are governed by the laws applicable in the
-          developer&apos;s place of residence, without regard to conflict-of-law
-          rules.
+          Estes termos são regidos pelas leis aplicáveis no local de residência do desenvolvedor,
+          independentemente das regras sobre conflito de leis.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Contact">
+      <LegalSection title="Contato">
         <Text>
-          Questions about these terms? Reach the developer on{" "}
+          Tem dúvidas sobre estes termos? Fale com o desenvolvedor pelo{" "}
           <a href="https://github.com/maxsonferovante" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>{" "}

@@ -76,9 +76,9 @@ export function ProfileDialog({
             borderColor="border"
           >
             <Stack align="center" textAlign="center" gap={4}>
-              <Dialog.Title srOnly>User profile</Dialog.Title>
+              <Dialog.Title srOnly>Perfil do usuário</Dialog.Title>
               <Dialog.Description srOnly>
-                Details of the signed-in account.
+                Detalhes da conta conectada.
               </Dialog.Description>
 
               {/* Avatar */}
@@ -129,7 +129,7 @@ export function ProfileDialog({
               >
                 <Flex align="center" gap={2.5} color="fg.muted">
                   <Icon as={FiBookOpen} boxSize={4} color="fg.accent" />
-                  <Text fontSize="xs">Series in your library</Text>
+                  <Text fontSize="xs">Séries na biblioteca</Text>
                 </Flex>
                 {libraryCount === null ? (
                   <Skeleton h={6} w={8} rounded="full" />
@@ -164,7 +164,7 @@ export function ProfileDialog({
                     }}
                   >
                     <Icon as={FiBookOpen} />
-                    My Library
+                    Minha biblioteca
                   </Button>
                 )}
                 <Button
@@ -173,7 +173,7 @@ export function ProfileDialog({
                   rounded="md"
                   onClick={() => onOpenChange(false)}
                 >
-                  Close
+                  Fechar
                 </Button>
               </Stack>
             </Stack>

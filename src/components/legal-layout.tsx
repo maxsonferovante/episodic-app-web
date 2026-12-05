@@ -60,7 +60,7 @@ export function LegalLayout({ title, updatedAt, children }: LegalLayoutProps) {
           <Link href="/" style={{ textDecoration: "none" }}>
             <HStack gap={1.5} color="fg.muted" _hover={{ color: "fg" }} transition="color">
               <Icon as={FiArrowLeft} boxSize={4} />
-              <Text fontSize="sm">Back</Text>
+              <Text fontSize="sm">Voltar</Text>
             </HStack>
           </Link>
         </Flex>

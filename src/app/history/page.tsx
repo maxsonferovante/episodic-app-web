@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import Link from "next/link"
+import { Button } from "@chakra-ui/react"
 import {
   Box,
   Container,
@@ -32,17 +33,20 @@ function isInvalidCursor(e: unknown): boolean {
 }
 
 export default function HistoryPage() {
-  const router = useRouter()
   const [items, setItems] = useState<HistoryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [cursor, setCursor] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return
+    if (loading || loadingMore || !hasMore) return
     setLoadingMore(true)
+    setLoadMoreError(false)
     try {
       const data = await getHistory(cursor || undefined)
       setItems((prev) => [...prev, ...data.items])
@@ -58,33 +62,35 @@ export default function HistoryPage() {
           setCursor(data.nextCursor)
           setHasMore(!!data.nextCursor)
         } catch {
-          setHasMore(false)
+          setLoadMoreError(true)
         }
       } else {
-        setHasMore(false)
+        setLoadMoreError(true)
       }
     } finally {
       setLoadingMore(false)
     }
-  }, [cursor, loadingMore, hasMore])
+  }, [cursor, loading, loadingMore, hasMore])
 
   useEffect(() => {
+    setLoading(true)
+    setLoadError(false)
     getHistory()
       .then((data) => {
         setItems(data.items)
         setCursor(data.nextCursor)
         setHasMore(!!data.nextCursor)
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false))
-  }, [])
+  }, [attempt])
 
   useEffect(() => {
     const el = sentinelRef.current
     if (!el) return
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
+        if (entries[0].isIntersecting && !loadMoreError) {
           loadMore()
         }
       },
@@ -92,28 +98,30 @@ export default function HistoryPage() {
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [loadMore])
+  }, [loadMore, loadMoreError])
 
   return (
     <ProtectedLayout>
       <Container maxW="7xl" py={8} px={{ base: 4, md: 6 }}>
         <Stack gap={6}>
-          <Heading size="lg">Watch History</Heading>
+          <Heading size="lg">Histórico de episódios</Heading>
           {loading ? (
             <Center py={20}>
-              <Spinner size="lg" />
+              <Stack align="center"><Spinner size="lg" /><Text role="status" color="fg.muted">Carregando histórico…</Text></Stack>
             </Center>
+          ) : loadError ? (
+            <Center py={20}><Stack align="center"><Text role="alert">Não foi possível carregar seu histórico.</Text><Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</Button></Stack></Center>
           ) : items.length === 0 ? (
             <Box py={20} textAlign="center">
-              <Text color="fg.muted">No watch history yet</Text>
+              <Text color="fg.muted">Você ainda não marcou episódios como assistidos.</Text>
             </Box>
           ) : (
             <Stack gap={3}>
               {items.map((item, i) => {
                 const marked = item.eventType === MARK_WATCHED
                 return (
+                  <Link key={`${item.episode.id}-${i}`} href={`/series/${item.series.id}/episodes/${item.episode.seasonNumber}-${item.episode.episodeNumber}`} style={{ textDecoration: "none" }}>
                   <Box
-                    key={`${item.episode.id}-${i}`}
                     p={4}
                     rounded="xl"
                     borderWidth="2.5px"
@@ -129,11 +137,7 @@ export default function HistoryPage() {
                       transform: "translate(-1px, -1px)",
                     }}
                     transition="transform 120ms ease, box-shadow 120ms ease"
-                    onClick={() =>
-                      router.push(
-                        `/series/${item.series.id}/episodes/${item.episode.seasonNumber}-${item.episode.episodeNumber}`,
-                      )
-                    }
+                    _focusVisible={{ outline: "3px solid", outlineColor: "accent.solid", outlineOffset: "3px" }}
                   >
                     <Box flex={1}>
                       <Flex alignItems="center" gap={2}>
@@ -147,7 +151,7 @@ export default function HistoryPage() {
                         >
                           <Flex gap={1} align="center">
                             <Icon as={marked ? FiCheck : FiX} boxSize={3} />
-                            {marked ? "Watched" : "Unwatched"}
+                            {marked ? "Assistido" : "Desmarcado"}
                           </Flex>
                         </Badge>
                       </Flex>
@@ -157,22 +161,23 @@ export default function HistoryPage() {
                       </Text>
                     </Box>
                     <Text fontSize="xs" color="fg.muted" whiteSpace="nowrap">
-                      {new Date(item.watchedAt).toLocaleDateString()}{" "}
-                      {new Date(item.watchedAt).toLocaleTimeString([], {
+                      {new Date(item.watchedAt).toLocaleDateString("pt-BR")} {new Date(item.watchedAt).toLocaleTimeString("pt-BR", {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
                     </Text>
                     <Icon as={FiChevronRight} color="fg.muted" flexShrink={0} />
                   </Box>
+                  </Link>
                 )
               })}
               <div ref={sentinelRef} />
               {loadingMore && (
                 <Center py={4}>
-                  <Spinner size="sm" />
+                  <Stack align="center"><Spinner size="sm" /><Text role="status" fontSize="sm">Carregando mais episódios…</Text></Stack>
                 </Center>
               )}
+              {loadMoreError && <Center><Button size="sm" variant="outline" onClick={loadMore}>Não foi possível carregar mais. Tentar novamente</Button></Center>}
             </Stack>
           )}
         </Stack>

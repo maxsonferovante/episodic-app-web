@@ -24,12 +24,12 @@ import { FiTv, FiClock, FiBookOpen, FiStar, FiChevronDown, FiAlertCircle } from 
 
 const faqItems = [
   {
-    q: "How tracking works",
-    a: "Search for your favourite series, add them to your library and mark episodes as watched. The app computes your progress and suggests the next episode automatically.",
+    q: "Como funciona o acompanhamento",
+    a: "Busque suas séries favoritas, adicione-as à biblioteca e marque os episódios assistidos. O app calcula seu progresso e sugere o próximo episódio automaticamente.",
   },
   {
-    q: "Data privacy",
-    a: "We use Google OAuth only to identify you and associate your progress. We never share your data with third parties.",
+    q: "Privacidade dos dados",
+    a: "Usamos o Google OAuth para identificar você e associar seu progresso. Não compartilhamos seus dados com terceiros.",
   },
 ]
 
@@ -80,7 +80,7 @@ function ExpiredNotice() {
     >
       <Icon as={FiAlertCircle} color="amber.600" flexShrink={0} />
       <Text fontSize="xs" fontWeight="semibold" color="amber.800">
-        Your session has expired. Sign in again to see your data.
+        Sua sessão expirou. Entre novamente para ver seus dados.
       </Text>
     </Flex>
   )
@@ -89,6 +89,7 @@ function ExpiredNotice() {
 export default function LoginPage() {
   const { login, isAuthenticated, isLoading } = useAuth()
   const router = useRouter()
+  const [loginError, setLoginError] = useState(false)
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -125,7 +126,7 @@ export default function LoginPage() {
             <Text as="span" color="accent">sodic</Text>
           </Heading>
           <Text color="fg.muted" fontSize="sm" fontWeight="medium">
-            Track your TV series progress
+            Acompanhe o progresso das suas séries
           </Text>
         </VStack>
 
@@ -148,14 +149,14 @@ export default function LoginPage() {
             flexDirection="column"
           >
             <Text fontSize="sm" fontWeight="semibold" mb={3}>
-              Your personal series catalogue, organised and always up to date.
+              Seu catálogo pessoal de séries, organizado e sempre atualizado.
             </Text>
             <VStack align="start" gap={3} mt={4}>
               {[
-                { icon: FiTv, text: "Search any series in the catalogue" },
-                { icon: FiBookOpen, text: "Add it to your personal library" },
-                { icon: FiClock, text: "Mark episodes as watched" },
-                { icon: FiStar, text: "Track progress per season and series" },
+                { icon: FiTv, text: "Busque séries no catálogo" },
+                { icon: FiBookOpen, text: "Adicione à sua biblioteca" },
+                { icon: FiClock, text: "Marque episódios assistidos" },
+                { icon: FiStar, text: "Acompanhe o progresso por temporada e série" },
               ].map(({ icon, text }) => (
                 <Flex key={text} gap={2} align="center" fontSize="xs" color="fg.muted">
                   <Icon as={icon} color="fg.accent" />
@@ -196,24 +197,23 @@ export default function LoginPage() {
                 <Icon as={FiTv} boxSize={6} color="fg.accent" />
               </Center>
               <VStack gap={1}>
-                <Heading size="lg">Sign in</Heading>
+                <Heading size="lg">Entrar</Heading>
                 <Text fontSize="xs" color="fg.muted">
-                  Sign in with your Google account to continue.
+                  Entre com sua conta Google para continuar.
                 </Text>
               </VStack>
               <Suspense fallback={null}>
                 <ExpiredNotice />
               </Suspense>
               <Box w="full">
+                {loginError && <Text role="alert" color="fg.error" fontSize="sm" mb={3}>Não foi possível entrar com o Google. Tente novamente.</Text>}
                 <GoogleButton
                   onSuccess={(credential) => {
                     login(credential).then(() => {
                       router.push("/")
-                    })
+                    }).catch(() => setLoginError(true))
                   }}
-                  onError={() => {
-                    console.error("Google login failed")
-                  }}
+                  onError={() => setLoginError(true)}
                 />
               </Box>
               <VStack gap={2} pt={1}>
@@ -223,11 +223,11 @@ export default function LoginPage() {
                 <DevCredit size="md" />
                 <HStack gap={3} fontSize="xs" color="fg.muted">
                   <Link href="/privacy-policy" _hover={{ color: "fg" }} transition="color">
-                    Privacy Policy
+                    Privacidade
                   </Link>
                   <Text as="span">·</Text>
                   <Link href="/terms-of-use" _hover={{ color: "fg" }} transition="color">
-                    Terms of Use
+                    Termos de uso
                   </Link>
                 </HStack>
               </VStack>
@@ -243,7 +243,7 @@ export default function LoginPage() {
             variant="subtle"
             fontSize="xs"
           >
-            ✓ Unlimited library · Automatic progress
+            ✓ Biblioteca ilimitada · Progresso automático
           </Badge>
         </Grid>
       </Flex>

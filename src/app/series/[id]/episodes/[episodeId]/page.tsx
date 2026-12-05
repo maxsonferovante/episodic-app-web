@@ -55,6 +55,11 @@ export default function EpisodeDetailPage() {
   const [actionLoading, setActionLoading] = useState(false)
   const [prevEpisode, setPrevEpisode] = useState<Episode | null>(null)
   const [nextEpisode, setNextEpisode] = useState<Episode | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [progressError, setProgressError] = useState(false)
+  const [actionError, setActionError] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [progressAttempt, setProgressAttempt] = useState(0)
 
   // Load series and resolve the episode. The URL param is either a stable
   // `{season}-{episode}` slug (preferred) or a legacy backend episode id.
@@ -62,6 +67,7 @@ export default function EpisodeDetailPage() {
     if (!seriesId || !episodeId) return
     const slug = /^(\d+)-(\d+)$/.exec(episodeId)
     setLoading(true)
+    setLoadError(false)
 
     getSeriesDetail(seriesId)
       .then(async (data) => {
@@ -98,29 +104,31 @@ export default function EpisodeDetailPage() {
           }
         }
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false))
-  }, [seriesId, episodeId])
+  }, [seriesId, episodeId, loadAttempt])
 
   const episodeDbId = episode?.id
 
   // Load episode progress
   useEffect(() => {
     if (!episodeDbId) return
+    setProgressError(false)
     getEpisodeProgress(episodeDbId)
       .then(setProgress)
-      .catch(() => {})
-  }, [episodeDbId])
+      .catch(() => setProgressError(true))
+  }, [episodeDbId, progressAttempt])
 
   const handleToggleWatched = useCallback(async () => {
     if (!episodeDbId) return
     setActionLoading(true)
+    setActionError(false)
     const newStatus =
       progress?.episode.status === WatchStatus.WATCHED ? WatchStatus.UNWATCHED : WatchStatus.WATCHED
     try {
       const res = await setEpisodeProgress(episodeDbId, newStatus === WatchStatus.WATCHED)
       setProgress(res)
-    } catch {}
+    } catch { setActionError(true) }
     finally {
       setActionLoading(false)
     }
@@ -136,9 +144,11 @@ export default function EpisodeDetailPage() {
         <Center minH="60vh">
           <Spinner size="lg" />
         </Center>
+      ) : loadError ? (
+        <Center minH="60vh"><Stack align="center"><Text role="alert" color="fg.muted">Não foi possível carregar o episódio.</Text><Button variant="outline" onClick={() => setLoadAttempt((n) => n + 1)}>Tentar novamente</Button></Stack></Center>
       ) : !episode || !series ? (
         <Center minH="60vh">
-          <Text color="fg.muted">Episode not found</Text>
+          <Text color="fg.muted">Episódio não encontrado.</Text>
         </Center>
       ) : (
         <Container maxW="4xl" py={8} px={{ base: 4, md: 6 }}>
@@ -174,7 +184,7 @@ export default function EpisodeDetailPage() {
               gap={1}
             >
               <FiArrowLeft />
-              Back to series
+              Voltar para a série
             </Button>
 
             {/* Episode Banner */}
@@ -223,13 +233,13 @@ export default function EpisodeDetailPage() {
                       <Badge colorPalette="green" size="sm">
                         <Flex gap={1} align="center">
                           <FiCheck />
-                          Watched
+                          Assistido
                         </Flex>
                       </Badge>
                     )}
                     {isFuture && (
                       <Badge colorPalette="gray" size="sm">
-                        Coming soon
+                        Em breve
                       </Badge>
                     )}
                   </Flex>
@@ -254,7 +264,7 @@ export default function EpisodeDetailPage() {
                   <Flex gap={2} alignItems="center">
                     <Icon as={isWatched ? FiCheck : FiPlay} color={isWatched ? "green.500" : "fg.accent"} />
                     <Text fontSize="sm" fontWeight="semibold">
-                      {isWatched ? "Watched" : "Not watched"}
+                      {progressError ? "Não foi possível carregar o status" : isWatched ? "Assistido" : "Não assistido"}
                     </Text>
                   </Flex>
                   <Button
@@ -265,20 +275,21 @@ export default function EpisodeDetailPage() {
                     loading={actionLoading}
                   >
                     <Icon as={isWatched ? FiCheck : FiPlay} />
-                    {isWatched ? "Mark as unwatched" : "Mark as watched"}
+                    {isWatched ? "Desmarcar como assistido" : "Marcar como assistido"}
                   </Button>
                 </Flex>
+                {progressError && <Flex align="center" gap={2}><Text role="alert" fontSize="xs" color="fg.error">O status deste episódio não foi carregado.</Text><Button size="xs" variant="outline" onClick={() => setProgressAttempt((n) => n + 1)}>Tentar novamente</Button></Flex>}
+                {actionError && <Text role="alert" fontSize="xs" color="fg.error">Não foi possível salvar a alteração. Tente novamente.</Text>}
                 {watchedAt && isWatched && (
                   <Flex gap={2} alignItems="center">
                     <Icon as={FiCalendar} boxSize={3} color="fg.muted" />
                     <Text fontSize="xs" color="fg.muted">
-                      Watched on{" "}
-                      {new Date(watchedAt).toLocaleDateString("en-US", {
+                      Assistido em{" "}
+                      {new Date(watchedAt).toLocaleDateString("pt-BR", {
                         day: "2-digit",
                         month: "long",
                         year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
+                        hour: "2-digit", minute: "2-digit",
                       })}
                     </Text>
                   </Flex>
@@ -297,7 +308,7 @@ export default function EpisodeDetailPage() {
                 {episode.airDate && (
                   <Flex gap={1.5} align="center">
                     <Icon as={FiCalendar} boxSize={4} />
-                    <Text>{new Date(episode.airDate).toLocaleDateString("en-US", { day: "2-digit", month: "long", year: "numeric" })}</Text>
+                    <Text>{new Date(episode.airDate).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</Text>
                   </Flex>
                 )}
                 {episode.runtime && (
@@ -324,7 +335,7 @@ export default function EpisodeDetailPage() {
                 >
                   <FiChevronLeft />
                   <Stack align="start" gap={0}>
-                    <Text fontSize="xs" color="fg.muted">Previous</Text>
+                    <Text fontSize="xs" color="fg.muted">Anterior</Text>
                     <Text fontSize="sm" fontWeight="semibold" truncate maxW="200px">
                       E{prevEpisode.episodeNumber} - {prevEpisode.name}
                     </Text>
@@ -343,7 +354,7 @@ export default function EpisodeDetailPage() {
                   justifyContent="flex-end"
                 >
                   <Stack align="end" gap={0}>
-                    <Text fontSize="xs" color="fg.muted">Next</Text>
+                    <Text fontSize="xs" color="fg.muted">Próximo</Text>
                     <Text fontSize="sm" fontWeight="semibold" truncate maxW="200px">
                       E{nextEpisode.episodeNumber} - {nextEpisode.name}
                     </Text>

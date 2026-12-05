@@ -3,112 +3,102 @@ import { Text } from "@chakra-ui/react"
 import { LegalLayout, LegalSection } from "@/components/legal-layout"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Episodic",
-  description: "How Episodic collects, uses and protects your data.",
+  title: "Política de privacidade — Episodic",
+  description: "Como o Episodic coleta, usa e protege seus dados.",
 }
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalLayout title="Privacy Policy" updatedAt="September 14, 2026">
-      <LegalSection title="Overview">
+    <LegalLayout title="Política de privacidade" updatedAt="14 de setembro de 2026">
+      <LegalSection title="Visão geral">
         <Text>
-          Episodic is a personal TV series tracker. This policy explains what
-          information the app processes when you sign in and use it, why we
-          process it, and the choices you have. We keep the data we hold to the
-          minimum needed to run the service.
+          O Episodic é um app pessoal para acompanhar séries. Esta política explica quais
+          informações o app processa quando você entra e o utiliza, por que as processamos
+          e quais escolhas você tem. Mantemos apenas os dados necessários para operar o serviço.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Information we collect">
+      <LegalSection title="Informações que coletamos">
         <Text>
-          <strong>Google account data.</strong> When you sign in with Google we
-          receive your basic profile through Google OAuth: your name, email
-          address and profile picture. We use these to identify you and to show
-          your name next to the episodes you mark as watched.
+          <strong>Dados da conta Google.</strong> Ao entrar com o Google, recebemos seu perfil básico
+          pelo Google OAuth: nome, endereço de e-mail e foto de perfil. Usamos esses dados para
+          identificar você e mostrar seu nome junto aos episódios marcados como assistidos.
         </Text>
         <Text>
-          <strong>Usage data.</strong> We store the series you add to your
-          library, the episodes you mark as watched or unwatched, and the
-          timestamps of those actions, so we can show your progress and history.
+          <strong>Dados de uso.</strong> Armazenamos as séries adicionadas à sua biblioteca, os episódios
+          marcados como assistidos ou não assistidos e os horários dessas ações para mostrar seu progresso e histórico.
         </Text>
         <Text>
-          <strong>Technical data.</strong> Your session tokens and basic profile
-          are stored in your browser&apos;s local storage. We do not use
-          advertising cookies or third-party trackers.
+          <strong>Dados técnicos.</strong> Os tokens da sessão e o perfil básico ficam no armazenamento local
+          do navegador. Não usamos cookies de publicidade nem rastreadores de terceiros.
         </Text>
       </LegalSection>
 
-      <LegalSection title="How we use your information">
+      <LegalSection title="Como usamos suas informações">
         <Text>
-          We use your data only to provide the service: authenticating you,
-          remembering your library and progress, and building your dashboard,
-          history and upcoming episodes. We do not sell your data, and we do not
-          use it for advertising or profiling.
+          Usamos seus dados apenas para oferecer o serviço: autenticar você, manter sua biblioteca e seu
+          progresso e montar o painel, o histórico e os próximos episódios. Não vendemos seus dados nem os
+          usamos para publicidade ou criação de perfis.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Third-party services">
+      <LegalSection title="Serviços de terceiros">
         <Text>
-          <strong>Google.</strong> Sign-in is handled by Google Identity
-          Services. Google processes your credentials under its own privacy
-          policy; we only receive the basic profile described above.
+          <strong>Google.</strong> A autenticação é feita pelo Google Identity Services. O Google processa
+          suas credenciais conforme a própria política de privacidade; recebemos apenas o perfil básico descrito acima.
         </Text>
         <Text>
-          <strong>TMDB.</strong> Series, season and episode metadata (names,
-          artwork, air dates) comes from The Movie Database (TMDB).
+          <strong>TMDB.</strong> Os metadados de séries, temporadas e episódios (nomes, imagens e datas de estreia)
+          vêm do The Movie Database (TMDB).
         </Text>
         <Text>
-          Our backend runs on Amazon Web Services; your data is stored in a
-          managed database in the region configured for the app.
-        </Text>
-      </LegalSection>
-
-      <LegalSection title="Data retention">
-        <Text>
-          We keep your library and progress for as long as your account exists.
-          Cached catalog data is kept for a limited time to reduce calls to the
-          metadata provider. When you delete data through the app, it is removed
-          from our systems.
+          Nosso backend é executado na Amazon Web Services; seus dados são armazenados em um banco de dados
+          gerenciado na região configurada para o app.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Your choices and rights">
+      <LegalSection title="Retenção de dados">
         <Text>
-          You can remove series from your library and unmark episodes at any
-          time inside the app. To delete your account and associated data,
-          revoke Episodic&apos;s access from your{" "}
+          Mantemos sua biblioteca e seu progresso enquanto sua conta existir. Os dados de catálogo em cache
+          são mantidos por tempo limitado para reduzir chamadas ao provedor de metadados. Quando você exclui
+          dados pelo app, eles são removidos dos nossos sistemas.
+        </Text>
+      </LegalSection>
+
+      <LegalSection title="Suas escolhas e direitos">
+        <Text>
+          Você pode remover séries da biblioteca e desmarcar episódios a qualquer momento no app. Para excluir
+          sua conta e os dados associados, revogue o acesso do Episodic nas permissões da sua{" "}
           <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
-            Google account permissions
+            conta Google
           </a>{" "}
-          and contact us so we can remove the remaining records.
+          e entre em contato para que possamos remover os registros restantes.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Security">
+      <LegalSection title="Segurança">
         <Text>
-          Access to your data requires a signed-in session. We apply
-          rate-limiting and least-privilege access on the backend, and we never
-          expose secrets to the browser beyond what the sign-in flow requires.
+          O acesso aos seus dados exige uma sessão autenticada. Aplicamos limites de requisições e acesso de
+          menor privilégio no backend. Não expomos ao navegador segredos além dos necessários para autenticação.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Children">
+      <LegalSection title="Crianças">
         <Text>
-          Episodic is not directed to children under 13, and we do not knowingly
-          collect data from them.
+          O Episodic não se destina a menores de 13 anos e não coletamos intencionalmente dados dessas pessoas.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Changes to this policy">
+      <LegalSection title="Alterações nesta política">
         <Text>
-          We may update this policy from time to time. Material changes will be
-          reflected by the &quot;Last updated&quot; date above.
+          Podemos atualizar esta política periodicamente. Alterações relevantes serão indicadas pela data de
+          atualização exibida acima.
         </Text>
       </LegalSection>
 
-      <LegalSection title="Contact">
+      <LegalSection title="Contato">
         <Text>
-          Questions about this policy? Reach the developer on{" "}
+          Tem dúvidas sobre esta política? Fale com o desenvolvedor pelo{" "}
           <a href="https://github.com/maxsonferovante" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>{" "}

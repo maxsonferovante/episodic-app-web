@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import {
   Box,
   Container,
@@ -12,6 +13,7 @@ import {
   Spinner,
   Center,
   VStack,
+  SimpleGrid,
   Flex,
   Button,
   Icon,
@@ -20,17 +22,12 @@ import {
 } from "@chakra-ui/react"
 import { FiPlus, FiSearch, FiChevronRight } from "react-icons/fi"
 import { ProtectedLayout } from "@/components/protected-layout"
-import { getReleases } from "@/lib/api"
-import type { UpcomingItem } from "@/lib/types"
+import { getHistory, getLibrary, getReleases } from "@/lib/api"
+import type { HistoryItem, LibraryItem, UpcomingItem } from "@/lib/types"
 
 const IMG_BASE = "https://image.tmdb.org/t/p/w500"
 
 type ReleasesMode = "week" | "month" | "3months" | "pick"
-
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-]
 
 function toISODate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0")
@@ -46,17 +43,17 @@ function monthRange(month: string): [string, string] {
   return [from, to]
 }
 
-/** "Thursday, Sep 18" from an air date + the API-provided weekday. */
-function dayLabel(airDate: string, weekday: string): string {
-  const parts = airDate.split("-").map(Number)
-  const md = `${MONTHS[parts[1] - 1]} ${parts[2]}`
-  return weekday ? `${weekday}, ${md}` : md
+function localDate(airDate: string): Date {
+  const [year, month, day] = airDate.split("-").map(Number)
+  return new Date(year, month - 1, day)
 }
 
-/** "Sep 18" badge text from an air date. */
+function dayLabel(airDate: string): string {
+  return localDate(airDate).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
+}
+
 function shortDate(airDate: string): string {
-  const parts = airDate.split("-").map(Number)
-  return `${MONTHS[parts[1] - 1]} ${parts[2]}`
+  return localDate(airDate).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })
 }
 
 export default function HomePage() {
@@ -72,6 +69,27 @@ export default function HomePage() {
   const [releases, setReleases] = useState<UpcomingItem[] | null>(null)
   const [releasesLoading, setReleasesLoading] = useState(true)
   const [releasesError, setReleasesError] = useState(false)
+  const [releaseAttempt, setReleaseAttempt] = useState(0)
+  const [libraryItems, setLibraryItems] = useState<LibraryItem[]>([])
+  const [recentHistory, setRecentHistory] = useState<HistoryItem | null>(null)
+  const [libraryLoading, setLibraryLoading] = useState(true)
+  const [libraryError, setLibraryError] = useState(false)
+  const [dashboardAttempt, setDashboardAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    setLibraryLoading(true)
+    setLibraryError(false)
+    Promise.all([getLibrary({ limit: 4, favorite: false }), getHistory(undefined, 8)])
+      .then(([library, history]) => {
+        if (!active) return
+        setLibraryItems(library.items)
+        setRecentHistory(history.items.find((item) => item.eventType === "MARK_WATCHED") ?? null)
+      })
+      .catch(() => { if (active) setLibraryError(true) })
+      .finally(() => { if (active) setLibraryLoading(false) })
+    return () => { active = false }
+  }, [dashboardAttempt])
 
   useEffect(() => {
     const now = new Date()
@@ -89,14 +107,17 @@ export default function HomePage() {
     } else {
       ;[from, to] = monthRange(pickedMonth)
     }
+    let active = true
+    setReleasesLoading(true)
+    setReleasesError(false)
     getReleases(from, to)
-      .then((res) => setReleases(res.items))
+      .then((res) => { if (active) setReleases(res.items) })
       .catch(() => {
-        setReleases(null)
-        setReleasesError(true)
+        if (active) { setReleases(null); setReleasesError(true) }
       })
-      .finally(() => setReleasesLoading(false))
-  }, [mode, pickedMonth])
+      .finally(() => { if (active) setReleasesLoading(false) })
+    return () => { active = false }
+  }, [mode, pickedMonth, releaseAttempt])
 
   // Items arrive sorted by air date — group consecutive ones per day.
   const releaseGroups: { date: string; weekday: string; items: UpcomingItem[] }[] = []
@@ -157,10 +178,10 @@ export default function HomePage() {
             >
               <Box>
                 <Heading size="2xl" letterSpacing="tight">
-                  Welcome back!
+                  Bem-vindo de volta!
                 </Heading>
                 <Text color="fg.muted" fontSize="sm" mt={1}>
-                  Track your TV series, never lose your place.
+                  Acompanhe suas séries e continue de onde parou.
                 </Text>
               </Box>
 
@@ -174,7 +195,7 @@ export default function HomePage() {
                   onClick={() => router.push("/search")}
                 >
                   <Icon as={FiPlus} />
-                  Add Series
+                  Adicionar série
                 </Button>
                 <Button
                   variant="outline"
@@ -185,17 +206,39 @@ export default function HomePage() {
                   onClick={() => router.push("/library")}
                 >
                   <Icon as={FiSearch} color="fg.accent" />
-                  My Library
+                  Minha biblioteca
                 </Button>
               </Flex>
             </Flex>
+
+            <Box>
+              <Flex align="center" justify="space-between" gap={3} mb={4} wrap="wrap">
+                <Box><Heading size="lg">Continue de onde parou</Heading><Text color="fg.muted" fontSize="sm" mt={1}>Seu progresso recente e sua biblioteca.</Text></Box>
+                <Button asChild variant="outline" rounded="full" size="sm"><Link href="/library">Ver biblioteca</Link></Button>
+              </Flex>
+              {libraryLoading ? <Center py={8}><Stack align="center"><Spinner /><Text role="status" color="fg.muted">Carregando seu progresso…</Text></Stack></Center> : libraryError ? (
+                <Flex p={5} borderWidth="2px" borderColor="border" rounded="xl" bg="bg" align="center" justify="space-between" gap={4} wrap="wrap"><Text role="alert">Não foi possível carregar sua biblioteca e seu histórico.</Text><Button size="sm" variant="outline" onClick={() => setDashboardAttempt((n) => n + 1)}>Tentar novamente</Button></Flex>
+              ) : libraryItems.length === 0 ? (
+                <Flex p={6} borderWidth="2.5px" borderColor="border" rounded="xl" bg="bg" align="center" justify="space-between" gap={4} wrap="wrap" boxShadow="3px 3px 0 0 var(--chakra-colors-border)"><Box><Text fontWeight="bold">Sua biblioteca está vazia</Text><Text color="fg.muted" fontSize="sm">Adicione séries para acompanhar episódios e lançamentos.</Text></Box><Button asChild rounded="full" colorPalette="gray"><Link href="/search"><Icon as={FiSearch} />Buscar séries</Link></Button></Flex>
+              ) : (
+                <Stack gap={4}>
+                  {recentHistory && <Link href={`/series/${recentHistory.series.id}`} style={{ textDecoration: "none" }}><Flex p={4} borderWidth="2.5px" borderColor="border" rounded="xl" bg="bg" align="center" justify="space-between" gap={4} boxShadow="3px 3px 0 0 var(--chakra-colors-border)" _hover={{ transform: "translate(-1px,-1px)" }}><Box><Text fontSize="xs" color="fg.muted" textTransform="uppercase" fontWeight="bold">Último episódio marcado</Text><Text fontWeight="bold">{recentHistory.series.name}</Text><Text color="fg.muted" fontSize="sm">T{recentHistory.episode.seasonNumber} · Ep. {recentHistory.episode.episodeNumber}{recentHistory.episode.name ? ` — ${recentHistory.episode.name}` : ""}</Text></Box><Icon as={FiChevronRight} /></Flex></Link>}
+                  <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>{libraryItems.slice(0, 4).map((item) => {
+                    const watched = Math.max(0, item.watchedEpisodes ?? 0)
+                    const total = item.totalEpisodes ?? 0
+                    const valid = total > 0 && watched <= total && Number.isFinite(item.percentage)
+                    return <Link key={item.id} href={`/series/${item.tmdbId}`} style={{ textDecoration: "none" }}><Flex p={4} borderWidth="2px" borderColor="border" rounded="lg" bg="bg" justify="space-between" align="center" gap={3}><Box minW={0}><Text fontWeight="semibold" truncate>{item.name}</Text><Text fontSize="xs" color="fg.muted">{valid ? `${watched} de ${total} episódios · ${item.percentage}%` : `${watched} episódios marcados`}</Text></Box><Icon as={FiChevronRight} flexShrink={0} /></Flex></Link>
+                  })}</SimpleGrid>
+                </Stack>
+              )}
+            </Box>
 
             {/* Upcoming releases (library series only) */}
             <Box>
               <Flex align="center" gap={2} mb={4} wrap="wrap">
                 <Box w={1.5} h={3} bg="accent.subtle" rounded="full" />
                 <Heading size="sm" textTransform="uppercase" letterSpacing="wider" color="fg.muted">
-                  Upcoming ({releases?.length ?? 0})
+                  Próximos episódios ({releases?.length ?? 0})
                 </Heading>
               </Flex>
               <Flex
@@ -210,9 +253,9 @@ export default function HomePage() {
                 alignItems="center"
                 css={{ scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}
               >
-                {modeButton("week", "This week")}
-                {modeButton("month", "This month")}
-                {modeButton("3months", "Next 3 months")}
+                {modeButton("week", "Esta semana")}
+                {modeButton("month", "Este mês")}
+                {modeButton("3months", "Próximos 3 meses")}
                 <Input
                   type="month"
                   size="sm"
@@ -232,7 +275,7 @@ export default function HomePage() {
                   fontSize="xs"
                   fontWeight="semibold"
                   flexShrink={0}
-                  aria-label="Pick a month"
+                  aria-label="Escolher mês"
                 />
               </Flex>
               {releasesLoading ? (
@@ -242,13 +285,14 @@ export default function HomePage() {
               ) : releasesError ? (
                 <Center py={10}>
                   <Text color="fg.muted" fontSize="sm">
-                    Failed to load releases
+                    Não foi possível carregar os próximos episódios.
                   </Text>
+                  <Button size="sm" variant="outline" mt={3} onClick={() => setReleaseAttempt((n) => n + 1)}>Tentar novamente</Button>
                 </Center>
               ) : releaseGroups.length === 0 ? (
                 <Center py={10}>
                   <Text color="fg.muted" fontSize="sm">
-                    No releases in this period
+                    Nenhum episódio previsto neste período.
                   </Text>
                 </Center>
               ) : (
@@ -256,12 +300,12 @@ export default function HomePage() {
                   {releaseGroups.map((group) => (
                     <Box key={group.date}>
                       <Text fontSize="xs" fontWeight="bold" color="fg.muted" mb={2} textTransform="uppercase" letterSpacing="wider">
-                        {dayLabel(group.date, group.weekday)}
+                      {dayLabel(group.date)}
                       </Text>
                       <Stack gap={3}>
                         {group.items.map((item) => (
+                          <Link key={`${item.series.id}-${item.episode.seasonNumber}-${item.episode.episodeNumber}`} href={`/series/${item.series.id}/episodes/${item.episode.seasonNumber}-${item.episode.episodeNumber}`} style={{ textDecoration: "none" }}>
                           <Box
-                            key={`${item.series.id}-${item.episode.seasonNumber}-${item.episode.episodeNumber}`}
                             p={4}
                             rounded="xl"
                             borderWidth="2.5px"
@@ -279,11 +323,7 @@ export default function HomePage() {
                             }}
                             transition="transform 120ms ease, box-shadow 120ms ease"
                             cursor="pointer"
-                            onClick={() =>
-                              router.push(
-                                `/series/${item.series.id}/episodes/${item.episode.seasonNumber}-${item.episode.episodeNumber}`,
-                              )
-                            }
+                            _focusVisible={{ outline: "3px solid", outlineColor: "accent.solid", outlineOffset: "3px" }}
                           >
                             <Box h={1} w="full" bg="accent.subtle" position="absolute" top={0} left={0} />
                             {item.series.posterPath && (
@@ -312,6 +352,7 @@ export default function HomePage() {
                               <Icon as={FiChevronRight} color="fg.muted" />
                             </Flex>
                           </Box>
+                          </Link>
                         ))}
                       </Stack>
                     </Box>
@@ -320,30 +361,6 @@ export default function HomePage() {
               )}
             </Box>
 
-            {/* Empty state */}
-            {!releasesLoading &&
-              !releasesError &&
-              (releases?.length ?? 0) === 0 && (
-                <Center py={20}>
-                  <VStack gap={3}>
-                    <Text fontSize="lg" fontWeight="medium">
-                      Nothing here yet
-                    </Text>
-                    <Text color="fg.muted">
-                      Search for a series to get started
-                    </Text>
-                    <Button
-                      colorPalette="gray"
-                      rounded="full"
-                      gap={1.5}
-                      onClick={() => router.push("/search")}
-                    >
-                      <Icon as={FiSearch} />
-                      Search Series
-                    </Button>
-                  </VStack>
-                </Center>
-              )}
           </Stack>
       </Container>
     </ProtectedLayout>

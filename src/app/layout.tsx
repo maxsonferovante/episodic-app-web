@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Episodic",
-  description: "Track your TV series progress",
+  description: "Acompanhe o progresso das suas séries e episódios.",
 }
 
 export default function RootLayout({

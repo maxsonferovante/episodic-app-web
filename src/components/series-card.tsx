@@ -80,7 +80,7 @@ export function SeriesCard({
         ) : (
           <Flex h="full" align="center" justify="center">
             <Text fontSize="sm" color="fg.muted">
-              No poster
+              Sem pôster
             </Text>
           </Flex>
         )}
@@ -113,6 +113,8 @@ export function SeriesCard({
         {onAdd && (
           <Button
             size="xs"
+            position="relative"
+            zIndex={1}
             colorPalette="gray"
             rounded="full"
             fontWeight="semibold"
@@ -124,12 +126,14 @@ export function SeriesCard({
             gap={1}
           >
             <Icon as={FiPlus} />
-            Add
+            Adicionar
           </Button>
         )}
         {onRemove && (
           <Button
             size="xs"
+            position="relative"
+            zIndex={1}
             colorPalette="red"
             variant="subtle"
             rounded="full"
@@ -141,7 +145,7 @@ export function SeriesCard({
             gap={1}
           >
             <Icon as={FiTrash2} />
-            Remove
+            Remover
           </Button>
         )}
 
@@ -174,16 +178,20 @@ export function SeriesCard({
           </Box>
         )}
       </Box>
+
+      {variant === "search" && (
+        <Box
+          asChild
+          position="absolute"
+          inset={0}
+          zIndex={0}
+          _focusVisible={{ outline: "3px solid", outlineColor: "accent.solid", outlineOffset: "3px" }}
+        >
+          <Link href={`/series/${id}`} aria-label={`Ver detalhes de ${name}`} />
+        </Box>
+      )}
     </Box>
   )
-
-  if (variant === "search") {
-    return (
-      <Link href={`/series/${id}`} style={{ textDecoration: "none" }}>
-        {cardContent}
-      </Link>
-    )
-  }
 
   return cardContent
 }
