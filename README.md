@@ -88,6 +88,7 @@ origins**.
 
 - [episodic-app-backend](https://github.com/maxsonferovante/episodic-app-backend) — serverless API (Rust + AWS Lambda)
 - [episodic-app-infra-cloud](https://github.com/maxsonferovante/episodic-app-infra-cloud) — AWS infrastructure (Terraform)
+- [episodic-app-mcp](https://github.com/maxsonferovante/episodic-app-mcp) — remote MCP server with Google OAuth (Rust + AWS Lambda)
 
 ## License
 
