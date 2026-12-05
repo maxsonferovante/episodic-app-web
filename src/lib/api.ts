@@ -236,6 +236,37 @@ export async function googleLogin(
   return data
 }
 
+export interface McpAuthorizeParams {
+  client_id: string
+  redirect_uri: string
+  resource: string
+  code_challenge: string
+  code_challenge_method: "S256"
+  scope: string
+  state: string
+}
+
+export async function createMcpAuthorizationCode(
+  accessToken: string,
+  params: McpAuthorizeParams,
+): Promise<{ code: string; state: string; expires_in: number }> {
+  const response = await fetch(`${BASE_URL}/api/v1/auth/mcp/authorize`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(params),
+  })
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null)
+    throw new Error(payload?.error?.message || "Could not authorize this MCP client")
+  }
+
+  return response.json()
+}
+
 export async function searchSeries(
   q: string,
   page = 1,
