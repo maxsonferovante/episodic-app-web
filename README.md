@@ -33,6 +33,8 @@ custom neo-brutalist theme · `react-icons` · `@react-oauth/google` · Vercel A
 
 [Open the interactive architecture diagram](docs/architecture/episodic-app.html).
 
+[Open the MCP, Web and backend authentication journey](.archify/sequence-mcp-web-backend-journey-20261205-153914/mcp-web-backend-journey.html).
+
 ## Getting started
 
 ```bash
